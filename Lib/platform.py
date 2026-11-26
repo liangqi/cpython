@@ -1023,6 +1023,11 @@ def uname():
         system = 'Android'
         release = android_ver().release
 
+    # On OpenHarmony, report the OS rather than the Linux kernel. HarmonyOS
+    # devices with the HongMeng kernel already report "HarmonyOS".
+    if sys.platform == 'ohos' and system == 'Linux':
+        system = 'OpenHarmony'
+
     # Normalize responses on Apple mobile platforms
     if sys.platform in {"ios", "tvos", "visionos", "watchos"}:
         system, release, _, _ = ios_ver()

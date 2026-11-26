@@ -1724,7 +1724,7 @@ fi
 
 case $os in
 	# Sometimes we do "kernel-libc", so those need to count as OSes.
-	llvm* | musl* | newlib* | relibc* | uclibc*)
+	llvm* | musl* | newlib* | ohos* | relibc* | uclibc*)
 		;;
 	# Likewise for "kernel-abi"
 	eabi* | gnueabi*)
@@ -1829,7 +1829,7 @@ esac
 # (given a valid OS), if there is a kernel.
 case $kernel-$os-$obj in
 	linux-gnu*- | linux-android*- | linux-dietlibc*- | linux-llvm*- \
-		    | linux-mlibc*- | linux-musl*- | linux-newlib*- \
+		    | linux-mlibc*- | linux-musl*- | linux-newlib*- | linux-ohos*- \
 		    | linux-relibc*- | linux-uclibc*- )
 		;;
 	uclinux-uclibc*- )

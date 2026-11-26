@@ -723,6 +723,18 @@ def get_platform():
             "i686": "x86",
             "x86_64": "x86_64",
         }[machine]
+    elif osname == "ohos" or sys.platform == "ohos":
+        osname = "ohos"
+        release = get_config_var("OHOS_API_LEVEL")
+
+        # Wheel tags use the ABI names from the OpenHarmony SDK (OHOS_ARCH).
+        machine = {
+            "aarch64": "arm64_v8a",
+            "arm": "armeabi_v7a",
+            "armv7l": "armeabi_v7a",
+            "armv8l": "armeabi_v7a",
+            "x86_64": "x86_64",
+        }[machine]
     elif osname == "linux":
         # At least on Linux/Intel, 'machine' is the processor --
         # i386, etc.

@@ -1396,6 +1396,7 @@ class PidfdChildWatcherTests(test_utils.TestCase):
         self.loop = asyncio.new_event_loop()
         self.set_event_loop(self.loop)
 
+    @support.requires_subprocess()
     def test_pidfd_closed_when_waitpid_raises(self):
         # _do_wait() must close the pidfd even when waitpid()
         # fails with something other than ChildProcessError, otherwise the

@@ -1,0 +1,6 @@
+{
+  "modelVersion": "6.0.0",
+  "description": "CPython testbed for OpenHarmony and HarmonyOS.",
+  "dependencies": {},
+  "devDependencies": {}
+}

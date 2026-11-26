@@ -383,6 +383,10 @@ class TimeTestCase(unittest.TestCase):
             if directive in ('d', 'e'):
                 format += ',%Y'  # Avoid GH-70647.
             strf_output = time.strftime(format, tt)
+            if (directive == 'Z' and not strf_output
+                    and support.linked_to_musl()):
+                # musl only reports the zone name of a struct tm it created.
+                continue
             try:
                 time.strptime(strf_output, format)
             except ValueError:

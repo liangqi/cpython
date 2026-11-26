@@ -5149,6 +5149,9 @@ class PdbTestInline(unittest.TestCase):
 @support.force_colorized_test_class
 class PdbTestColorize(unittest.TestCase):
     def setUp(self):
+        # Pdb.set_trace() followed by "continue" installs Pdb's SIGINT handler.
+        self.addCleanup(signal.signal, signal.SIGINT,
+                        signal.getsignal(signal.SIGINT))
         self._original_can_colorize = _colorize.can_colorize
         # Force colorize to be enabled because we are sending data
         # to a StringIO

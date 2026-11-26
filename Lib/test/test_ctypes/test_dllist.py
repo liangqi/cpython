@@ -16,8 +16,9 @@ elif APPLE:
 else:
     # trickier than it seems, because libc may not be present
     # on musl systems, and sometimes goes by different names.
-    # However, ctypes itself loads libffi
-    KNOWN_LIBRARIES = ["libc.so", "libffi.so"]
+    # However, ctypes itself loads libffi, unless it's statically linked, as
+    # on OpenHarmony, where libc is part of the musl dynamic linker.
+    KNOWN_LIBRARIES = ["libc.so", "libffi.so", "ld-musl-"]
 
 
 @unittest.skipUnless(

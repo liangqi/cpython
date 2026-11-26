@@ -1,0 +1,11 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "CPython testbed entry module.",
+  "main": "",
+  "author": "",
+  "license": "PSF-2.0",
+  "dependencies": {
+    "libtestbed.so": "file:./src/main/cpp/types/libtestbed"
+  }
+}

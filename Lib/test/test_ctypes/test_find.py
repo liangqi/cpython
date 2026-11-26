@@ -169,6 +169,25 @@ class FindLibraryAndroid(unittest.TestCase):
                 self.assertIsNone(find_library(name))
 
 
+@unittest.skipUnless(sys.platform == 'ohos', 'Test only valid for OpenHarmony')
+class FindLibraryOHOS(unittest.TestCase):
+    def test_find(self):
+        for name in [
+            "c", "m",  # POSIX
+            "z",  # Non-POSIX, but present on Linux
+            "hilog_ndk.z",  # Not present on Linux
+        ]:
+            with self.subTest(name=name):
+                fname = find_library(name)
+                self.assertEqual(fname, f"lib{name}.so")
+                # Loading a library twice must give the same library.
+                self.assertEqual(CDLL(fname)._handle, CDLL(fname)._handle)
+
+        for name in ["libc", "nonexistent"]:
+            with self.subTest(name=name):
+                self.assertIsNone(find_library(name))
+
+
 @unittest.skipUnless(test.support.is_emscripten,
                      'Test only valid for Emscripten')
 class FindLibraryEmscripten(unittest.TestCase):

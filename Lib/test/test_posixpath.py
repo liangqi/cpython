@@ -319,6 +319,8 @@ class PosixPathTest(unittest.TestCase):
 
     @unittest.skipIf(sys.platform == "vxworks",
                      "no home directory on VxWorks")
+    @unittest.skipIf(sys.platform == "ohos",
+                     "OpenHarmony app users have no passwd entry")
     def test_expanduser_pwd(self):
         pwd = import_helper.import_module('pwd')
 

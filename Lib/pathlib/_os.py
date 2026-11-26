@@ -127,7 +127,9 @@ def copyfileobj(source_f, target_f):
                     _ficlone(source_fd, target_fd)
                     return
                 except OSError as err:
-                    if err.errno not in (EBADF, EOPNOTSUPP, ETXTBSY, EXDEV):
+                    # ENOTTY: the kernel doesn't know the ioctl (HarmonyOS).
+                    if err.errno not in (EBADF, ENOTTY, EOPNOTSUPP, ETXTBSY,
+                                         EXDEV):
                         raise err
 
             # Use OS copy where available.

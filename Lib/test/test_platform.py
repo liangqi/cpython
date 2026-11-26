@@ -303,6 +303,9 @@ class PlatformTest(unittest.TestCase):
                 else:
                     self.assertEqual(res.system, "")
                     self.assertEqual(res.release, "")
+            elif sys.platform == "ohos" and uname.sysname == "Linux":
+                self.assertEqual(res.system, "OpenHarmony")
+                self.assertEqual(res.release, uname.release)
             else:
                 self.assertEqual(res.system, uname.sysname)
                 self.assertEqual(res.release, uname.release)

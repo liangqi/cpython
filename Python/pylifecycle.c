@@ -102,6 +102,9 @@ static PyStatus init_sys_streams(PyThreadState *tstate);
 #ifdef __ANDROID__
 static PyStatus init_android_streams(PyThreadState *tstate);
 #endif
+#ifdef __OHOS__
+static PyStatus init_ohos_streams(PyThreadState *tstate);
+#endif
 #if defined(__APPLE__) && HAS_APPLE_SYSTEM_LOG
 static PyStatus init_apple_streams(PyThreadState *tstate);
 #endif
@@ -1454,6 +1457,12 @@ init_interp_main(PyThreadState *tstate)
 
 #ifdef __ANDROID__
     status = init_android_streams(tstate);
+    if (_PyStatus_EXCEPTION(status)) {
+        return status;
+    }
+#endif
+#ifdef __OHOS__
+    status = init_ohos_streams(tstate);
     if (_PyStatus_EXCEPTION(status)) {
         return status;
     }
@@ -3347,6 +3356,71 @@ done:
 }
 
 #endif  // __ANDROID__
+
+
+#ifdef __OHOS__
+#include <hilog/log.h>
+
+static PyObject *
+ohos_log_write_impl(PyObject *self, PyObject *args)
+{
+    int level = 0;
+    const char *tag = NULL;
+    const char *text = NULL;
+    if (!PyArg_ParseTuple(args, "isy", &level, &tag, &text)) {
+        return NULL;
+    }
+
+    // "{public}" stops HiLog from redacting the text as private data.
+    OH_LOG_Print(LOG_APP, (LogLevel)level, 0x0000, tag, "%{public}s", text);
+    Py_RETURN_NONE;
+}
+
+
+static PyMethodDef ohos_log_write_method = {
+    "ohos_log_write", ohos_log_write_impl, METH_VARARGS
+};
+
+
+static PyStatus
+init_ohos_streams(PyThreadState *tstate)
+{
+    PyStatus status = _PyStatus_OK();
+    PyObject *_ohos_support = NULL;
+    PyObject *ohos_log_write = NULL;
+    PyObject *result = NULL;
+
+    _ohos_support = PyImport_ImportModule("_ohos_support");
+    if (_ohos_support == NULL) {
+        goto error;
+    }
+
+    ohos_log_write = PyCFunction_New(&ohos_log_write_method, NULL);
+    if (ohos_log_write == NULL) {
+        goto error;
+    }
+
+    result = PyObject_CallMethod(
+        _ohos_support, "init_streams", "Oii",
+        ohos_log_write, LOG_INFO, LOG_WARN);
+    if (result == NULL) {
+        goto error;
+    }
+
+    goto done;
+
+error:
+    _PyErr_Print(tstate);
+    status = _PyStatus_ERR("failed to initialize OpenHarmony streams");
+
+done:
+    Py_XDECREF(result);
+    Py_XDECREF(ohos_log_write);
+    Py_XDECREF(_ohos_support);
+    return status;
+}
+
+#endif  // __OHOS__
 
 #if defined(__APPLE__) && HAS_APPLE_SYSTEM_LOG
 

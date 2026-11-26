@@ -347,6 +347,9 @@ then
 	*-*-linux-android*)
 		ac_sys_system=Linux-android
 		;;
+	*-*-linux-ohos*)
+		ac_sys_system=Linux-ohos
+		;;
 	*-*-linux*)
 		ac_sys_system=Linux
 		;;
@@ -404,6 +407,7 @@ then
 	aix*) MACHDEP="aix";;
 	freebsd*) MACHDEP="freebsd";;
 	linux-android*) MACHDEP="android";;
+	linux-ohos*) MACHDEP="ohos";;
 	linux*) MACHDEP="linux";;
 	cygwin*) MACHDEP="cygwin";;
 	darwin*) MACHDEP="darwin";;
@@ -1511,6 +1515,23 @@ else
 fi
 rm -f conftest.c conftest.out
 
+AS_VAR_IF([ac_sys_system], [Linux-ohos], [
+  # The OpenHarmony toolchain has no compile-time macro for the target API
+  # level, so it is taken from the environment (see Platforms/OpenHarmony).
+  AC_MSG_CHECKING([for the OpenHarmony API level])
+  AS_VAR_IF([OHOS_API_LEVEL], [], [OHOS_API_LEVEL=12])
+  AC_MSG_RESULT([$OHOS_API_LEVEL])
+  AC_DEFINE_UNQUOTED([OHOS_API_LEVEL], [$OHOS_API_LEVEL],
+                     [The minimum OpenHarmony API level.])
+
+  # For OH_LOG_Print() in Python/pylifecycle.c.
+  LIBS="$LIBS -lhilog_ndk.z"
+
+  # The SDK's <libintl.h> is an empty stub, because the C library does not
+  # implement gettext.
+  ac_cv_header_libintl_h=no
+])
+
 # Check for unsupported systems
 AS_CASE([$ac_sys_system/$ac_sys_release],
   [atheos*|Linux*/1*], [
@@ -1823,7 +1844,8 @@ if test $enable_shared = "yes"; then
 
       # The Android Gradle plugin will only package libraries whose names end
       # with ".so".
-      if test "$ac_sys_system" != "Linux-android"; then
+      # The same applies to OpenHarmony's hvigor packaging.
+      if test "$ac_sys_system" != "Linux-android" -a "$ac_sys_system" != "Linux-ohos"; then
           INSTSONAME="$LDLIBRARY".$SOVERSION
       fi
 
@@ -4031,7 +4053,7 @@ then
 	hp*|HP*)
 	    LINKFORSHARED="-Wl,-E -Wl,+s";;
 #	    LINKFORSHARED="-Wl,-E -Wl,+s -Wl,+b\$(BINLIBDEST)/lib-dynload";;
-	Linux-android*) LINKFORSHARED="-pie -Xlinker -export-dynamic";;
+	Linux-android*|Linux-ohos*) LINKFORSHARED="-pie -Xlinker -export-dynamic";;
 	Linux*|GNU*) LINKFORSHARED="-Xlinker -export-dynamic";;
 	# -u libsys_s pulls in all symbols in libsys
 	Darwin/*|iOS/*|tvOS/*|visionOS/*|watchOS/*)
@@ -4466,7 +4488,7 @@ int main(void)
 [
 # "yes" changes the hash function to FNV, which causes problems with Numba
 # (https://github.com/numba/numba/blob/0.59.0/numba/cpython/hashing.py#L470).
-if test "$ac_sys_system" = "Linux-android"; then
+if test "$ac_sys_system" = "Linux-android" -o "$ac_sys_system" = "Linux-ohos"; then
   ac_cv_aligned_required=no
 else
   ac_cv_aligned_required=yes
@@ -5742,6 +5764,32 @@ else
   AC_MSG_RESULT([$MACHDEP_OBJS])
 fi
 
+if test "$ac_sys_system" = "Linux-ohos"; then
+  # Apps cannot access /dev/shm, so POSIX named semaphores always fail.
+  blocked_funcs="sem_open sem_unlink"
+
+  # These make system calls which are not in the app seccomp allowlist, so
+  # calling them kills the app with SIGSYS rather than returning an error
+  # (https://gitee.com/openharmony/startup_init/blob/master/services/modules/seccomp/seccomp_policy/app.seccomp.policy)
+  # setresuid(), used by seteuid(), is allowed only if it changes no IDs.
+  blocked_funcs="$blocked_funcs chroot initgroups sethostname"
+  blocked_funcs="$blocked_funcs setegid setgid setgroups setregid setresgid"
+  blocked_funcs="$blocked_funcs seteuid setresuid setreuid setns setuid unshare"
+
+  # Apps cannot open pseudo-terminals.
+  blocked_funcs="$blocked_funcs forkpty openpty"
+  ac_cv_lib_util_forkpty=no
+  ac_cv_lib_util_openpty=no
+  ac_cv_lib_bsd_forkpty=no
+  ac_cv_lib_bsd_openpty=no
+
+  for name in $blocked_funcs; do
+    AS_VAR_PUSHDEF([func_var], [ac_cv_func_$name])
+    AS_VAR_SET([func_var], [no])
+    AS_VAR_POPDEF([func_var])
+  done
+fi
+
 if test "$ac_sys_system" = "Linux-android"; then
   # These functions are unimplemented and always return an error
   # (https://android.googlesource.com/platform/system/sepolicy/+/refs/heads/android13-release/public/domain.te#1044)
@@ -6298,10 +6346,10 @@ AC_CHECK_FUNCS([clock_getres], [], [
     ])
 ])
 
-# On Android, iOS, tvOS, visionOS, and watchOS, clock_settime can be linked (so it is found by
+# On Android, OpenHarmony, iOS, tvOS, visionOS, and watchOS, clock_settime can be linked (so it is found by
 # configure), but when used in an unprivileged process, it crashes rather than
 # returning an error. Force the symbol off.
-if test "$ac_sys_system" != "Linux-android" -a "$ac_sys_system" != "iOS" -a "$ac_sys_system" != "tvOS" -a "$ac_sys_system" != "visionOS" -a "$ac_sys_system" != "watchOS"
+if test "$ac_sys_system" != "Linux-android" -a "$ac_sys_system" != "Linux-ohos" -a "$ac_sys_system" != "iOS" -a "$ac_sys_system" != "tvOS" -a "$ac_sys_system" != "visionOS" -a "$ac_sys_system" != "watchOS"
 then
   AC_CHECK_FUNCS([clock_settime], [], [
       AC_CHECK_LIB([rt], [clock_settime], [
@@ -6458,7 +6506,7 @@ int main(void)
 [ac_cv_buggy_getaddrinfo=no],
 [ac_cv_buggy_getaddrinfo=yes],
 [
-if test "$ac_sys_system" = "Linux-android" || test "$ac_sys_system" = "iOS" || test "$ac_sys_system" = "tvOS" || test "$ac_sys_system" = "visionOS" || test "$ac_sys_system" = "watchOS"; then
+if test "$ac_sys_system" = "Linux-android" || test "$ac_sys_system" = "Linux-ohos" || test "$ac_sys_system" = "iOS" || test "$ac_sys_system" = "tvOS" || test "$ac_sys_system" = "visionOS" || test "$ac_sys_system" = "watchOS"; then
   ac_cv_buggy_getaddrinfo="no"
 elif test "${enable_ipv6+set}" = set; then
   ac_cv_buggy_getaddrinfo="no -- configured with --(en|dis)able-ipv6"
@@ -7023,11 +7071,12 @@ MODULE_DEPS_SHARED='$(MODULE_DEPS_STATIC) $(EXPORTSYMS)'
 # LIBPYTHON must be empty.
 LIBPYTHON=''
 
-# On Android and Cygwin the shared libraries must be linked with libpython.
+# On Android, OpenHarmony and Cygwin the shared libraries must be linked with
+# libpython.
 # LIBPYTHON is used by python-config, python3.pc, the commands for building the
 # stdlib's own extension modules, and external package build systems via
 # sysconfig, so its value must be suitable for all those contexts.
-if test "$PY_ENABLE_SHARED" = "1" && ( test -n "$ANDROID_API_LEVEL" || test "$MACHDEP" = "cygwin"); then
+if test "$PY_ENABLE_SHARED" = "1" && ( test -n "$ANDROID_API_LEVEL" || test "$MACHDEP" = "ohos" || test "$MACHDEP" = "cygwin"); then
   MODULE_DEPS_SHARED="$MODULE_DEPS_SHARED \$(LDLIBRARY)"
   LIBPYTHON="-lpython${VERSION}${ABIFLAGS}"
 fi
@@ -7794,7 +7843,7 @@ AC_MSG_NOTICE([checking for device files])
 dnl NOTE: Inform user how to proceed with files when cross compiling.
 dnl Some cross-compile builds are predictable; they won't ever
 dnl have /dev/ptmx or /dev/ptc, so we can set them explicitly.
-if test "$ac_sys_system" = "Linux-android" -o "$ac_sys_system" = "iOS" -o "$ac_sys_system" = "tvOS" -o "$ac_sys_system" = "visionOS"  -o "$ac_sys_system" = "watchOS" ; then
+if test "$ac_sys_system" = "Linux-android" -o "$ac_sys_system" = "Linux-ohos" -o "$ac_sys_system" = "iOS" -o "$ac_sys_system" = "tvOS" -o "$ac_sys_system" = "visionOS"  -o "$ac_sys_system" = "watchOS" ; then
   ac_cv_file__dev_ptmx=no
   ac_cv_file__dev_ptc=no
 else

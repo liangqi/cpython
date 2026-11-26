@@ -162,7 +162,7 @@ if _exists("_have_functions"):
     if _exists("statx"):
         _set.add(statx)
     _add("HAVE_FREADLINK", "readlink")
-    if sys.platform in ["linux", "android"] and "O_PATH" in _globals:
+    if sys.platform in ["linux", "android", "ohos"] and "O_PATH" in _globals:
         _add("HAVE_READLINKAT", "readlink")
     supports_fd = _set
 

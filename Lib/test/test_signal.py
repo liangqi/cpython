@@ -835,6 +835,8 @@ class ItimerTest(unittest.TestCase):
         'itimer not reliable (does not mix well with threading) on some BSDs.')
     @unittest.skipIf(sys.platform == 'cygwin',
                      "Cygwin doesn't support ITIMER_VIRTUAL")
+    @unittest.skipIf(sys.platform == 'ohos',
+                     "HarmonyOS doesn't disarm a zeroed ITIMER_VIRTUAL")
     def test_itimer_virtual(self):
         self.itimer = signal.ITIMER_VIRTUAL
         signal.signal(signal.SIGVTALRM, self.sig_vtalrm)
@@ -854,6 +856,8 @@ class ItimerTest(unittest.TestCase):
 
     @unittest.skipIf(sys.platform == 'cygwin',
                      "Cygwin doesn't support ITIMER_PROF")
+    @unittest.skipIf(sys.platform == 'ohos',
+                     "HarmonyOS doesn't deliver SIGPROF for ITIMER_PROF")
     def test_itimer_prof(self):
         self.itimer = signal.ITIMER_PROF
         signal.signal(signal.SIGPROF, self.sig_prof)
@@ -1470,6 +1474,8 @@ class PidfdSignalTest(unittest.TestCase):
         hasattr(signal, "pidfd_send_signal"),
         "pidfd support not built in",
     )
+    @unittest.skipIf(sys.platform == 'ohos',
+                     "HarmonyOS doesn't accept /proc/PID fds as pidfds")
     def test_pidfd_send_signal(self):
         with self.assertRaises(OSError) as cm:
             signal.pidfd_send_signal(0, signal.SIGINT)

@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "CPython testbed" },
+    { "name": "EntryAbility_desc", "value": "Runs the CPython test suite" },
+    { "name": "EntryAbility_label", "value": "Python testbed" }
+  ]
+}

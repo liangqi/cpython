@@ -1,13 +1,14 @@
 import unittest
 from test.support import (
-    is_android, is_apple_mobile, is_wasm32, reap_children, verbose, warnings_helper
+    is_android, is_apple_mobile, is_ohos, is_wasm32, reap_children, verbose,
+    warnings_helper
 )
 from test.support.import_helper import import_module
 
 # Skip these tests if termios is not available
 import_module('termios')
 
-if is_android or is_apple_mobile or is_wasm32:
+if is_android or is_apple_mobile or is_ohos or is_wasm32:
     raise unittest.SkipTest("pty is not available on this platform")
 
 import errno

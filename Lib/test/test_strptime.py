@@ -19,6 +19,10 @@ if libc_ver[0] == 'glibc':
 else:
     glibc_ver = None
 
+# HarmonyOS's strftime() gives an empty %Z for the result of gmtime().
+skip_if_no_gmtime_zone = unittest.skipIf(
+    support.is_ohos, "strftime() gives an empty %Z for gmtime()")
+
 def skip_cygwin_locale():
     if sys.platform != 'cygwin':
         return
@@ -733,6 +737,7 @@ class CalculationTests(unittest.TestCase):
         self.time_tuple = time.gmtime()
 
     @skip_if_buggy_ucrt_strfptime
+    @skip_if_no_gmtime_zone
     def test_julian_calculation(self):
         # Make sure that when Julian is missing that it is calculated
         format_string = "%Y %m %d %H %M %S %w %Z"
@@ -743,6 +748,7 @@ class CalculationTests(unittest.TestCase):
                          (result.tm_yday, self.time_tuple.tm_yday))
 
     @skip_if_buggy_ucrt_strfptime
+    @skip_if_no_gmtime_zone
     def test_gregorian_calculation(self):
         # Test that Gregorian date can be calculated from Julian day
         format_string = "%Y %H %M %S %w %j %Z"
@@ -758,6 +764,7 @@ class CalculationTests(unittest.TestCase):
                           self.time_tuple.tm_mday))
 
     @skip_if_buggy_ucrt_strfptime
+    @skip_if_no_gmtime_zone
     def test_day_of_week_calculation(self):
         # Test that the day of the week is calculated as needed
         format_string = "%Y %m %d %H %S %j %Z"

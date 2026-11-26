@@ -3150,7 +3150,7 @@ class PosixUidGidTests(unittest.TestCase):
     def test_seteuid(self):
         if os.getuid() != 0:
             self.assertRaises(OSError, os.seteuid, 0)
-        self.assertRaises(TypeError, os.setegid, 'not an int')
+        self.assertRaises(TypeError, os.seteuid, 'not an int')
         self.assertRaises(OverflowError, os.seteuid, self.UID_OVERFLOW)
 
     @unittest.skipUnless(hasattr(os, 'setegid'), 'test needs os.setegid()')
@@ -3746,7 +3746,8 @@ class TestSendfile(unittest.IsolatedAsyncioTestCase):
 
     DATA = b"12345abcde" * 16 * 1024  # 160 KiB
     SUPPORT_HEADERS_TRAILERS = (
-        not sys.platform.startswith(("linux", "android", "solaris", "sunos")))
+        not sys.platform.startswith(
+            ("linux", "android", "ohos", "solaris", "sunos")))
     requires_headers_trailers = unittest.skipUnless(SUPPORT_HEADERS_TRAILERS,
             'requires headers and trailers support')
     requires_32b = unittest.skipUnless(sys.maxsize < 2**32,
@@ -4443,6 +4444,8 @@ class TimerfdTests(unittest.TestCase):
     def test_timerfd_ns_poll(self):
         self.check_timerfd_poll(True)
 
+    @unittest.skipIf(sys.platform == "ohos",
+                     "HarmonyOS doesn't report a disarmed timer's interval")
     def test_timerfd_ns_initval(self):
         one_sec_in_nsec = 10**9
         limit_error = one_sec_in_nsec // 10**3

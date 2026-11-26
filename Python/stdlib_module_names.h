@@ -55,6 +55,7 @@ static const char* _Py_stdlib_module_names[] = {
 "_md5",
 "_multibytecodec",
 "_multiprocessing",
+"_ohos_support",
 "_opcode",
 "_opcode_metadata",
 "_operator",

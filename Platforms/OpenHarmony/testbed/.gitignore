@@ -1,0 +1,10 @@
+/.hvigor
+/oh_modules
+/local.properties
+/build
+/entry/build
+/entry/.cxx
+/entry/oh_modules
+/entry/libs
+/entry/src/main/cpp/include
+/entry/src/main/resources/rawfile/python.zip

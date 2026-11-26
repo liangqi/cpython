@@ -111,6 +111,24 @@ def get_cid():
     else:
         return struct.unpack("I", r)[0]
 
+def _interface_lookup_denied():
+    """Check whether the sandbox denies if_nametoindex(), as on the
+    OpenHarmony emulator."""
+    if not hasattr(socket, 'if_nameindex'):
+        return False
+    try:
+        interfaces = socket.if_nameindex()
+        if interfaces:
+            socket.if_nametoindex(interfaces[0][1])
+    except PermissionError:
+        return True
+    except OSError:
+        pass
+    return False
+
+skip_if_interface_lookup_denied = unittest.skipIf(
+    _interface_lookup_denied(), "the sandbox denies interface name lookups")
+
 def _have_socket_can():
     """Check whether CAN sockets are supported on this host."""
     try:
@@ -222,8 +240,8 @@ def _have_udp_lite():
     try:
         sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDPLITE)
     except OSError as exc:
-        # Linux 7.1 removed UDP Lite support
-        if exc.errno == errno.EPROTONOSUPPORT:
+        # Linux 7.1 removed UDP Lite support, and OpenHarmony blocks it.
+        if exc.errno in (errno.EPROTONOSUPPORT, errno.EACCES):
             return False
         raise
     sock.close()
@@ -1190,6 +1208,7 @@ class GeneralModuleTests(unittest.TestCase):
     @unittest.skipUnless(hasattr(socket, 'if_nameindex'),
                          'socket.if_nameindex() not available.')
     @support.skip_android_selinux('if_nameindex')
+    @skip_if_interface_lookup_denied
     def testInterfaceNameIndex(self):
         interfaces = socket.if_nameindex()
         for index, name in interfaces:
@@ -2052,6 +2071,7 @@ class GeneralModuleTests(unittest.TestCase):
     @unittest.skipIf(AIX, 'Symbolic scope id does not work')
     @unittest.skipUnless(hasattr(socket, 'if_nameindex'), "test needs socket.if_nameindex()")
     @support.skip_android_selinux('if_nameindex')
+    @skip_if_interface_lookup_denied
     def test_getaddrinfo_ipv6_scopeid_symbolic(self):
         # Just pick up any network interface (Linux, Mac OS X)
         (ifindex, test_interface) = socket.if_nameindex()[0]
@@ -2086,6 +2106,7 @@ class GeneralModuleTests(unittest.TestCase):
     @unittest.skipIf(AIX, 'Symbolic scope id does not work')
     @unittest.skipUnless(hasattr(socket, 'if_nameindex'), "test needs socket.if_nameindex()")
     @support.skip_android_selinux('if_nameindex')
+    @skip_if_interface_lookup_denied
     def test_getnameinfo_ipv6_scopeid_symbolic(self):
         # Just pick up any network interface.
         (ifindex, test_interface) = socket.if_nameindex()[0]
@@ -6377,7 +6398,8 @@ class TestExceptions(unittest.TestCase):
             sock.setblocking(False)
 
 
-@unittest.skipUnless(sys.platform in ('linux', 'android'), 'Linux specific test')
+@unittest.skipUnless(sys.platform in ('linux', 'android', 'ohos'),
+                     'Linux specific test')
 class TestLinuxAbstractNamespace(unittest.TestCase):
 
     UNIX_PATH_MAX = 108
@@ -6502,7 +6524,7 @@ class TestUnixDomain(unittest.TestCase):
         self.addCleanup(os_helper.unlink, path)
         self.assertEqual(self.sock.getsockname(), path)
 
-    @unittest.skipIf(sys.platform in ('linux', 'android'),
+    @unittest.skipIf(sys.platform in ('linux', 'android', 'ohos'),
                      'Linux behavior is tested by TestLinuxAbstractNamespace')
     def testEmptyAddress(self):
         # Test that binding empty address fails.

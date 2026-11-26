@@ -2065,9 +2065,10 @@ class Popen:
                 args = list(args)
 
             if shell:
-                # On Android the default shell is at '/system/bin/sh'.
+                # On Android and OpenHarmony the default shell is at
+                # '/system/bin/sh'.
                 unix_shell = ('/system/bin/sh' if
-                          hasattr(sys, 'getandroidapilevel') else '/bin/sh')
+                          sys.platform in ('android', 'ohos') else '/bin/sh')
                 args = [unix_shell, "-c"] + args
                 if executable:
                     args[0] = executable

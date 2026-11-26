@@ -52,8 +52,8 @@ __all__ = [
     "run_with_limited_c_stack",
     # sys
     "MS_WINDOWS", "is_jython", "is_android", "is_emscripten", "is_wasi",
-    "is_apple_mobile", "check_impl_detail", "unix_shell", "setswitchinterval",
-    "support_remote_exec_only",
+    "is_apple_mobile", "is_ohos", "check_impl_detail", "unix_shell",
+    "setswitchinterval", "support_remote_exec_only",
     # os
     "get_pagesize",
     # network
@@ -640,6 +640,7 @@ MS_WINDOWS = (sys.platform == 'win32')
 is_jython = sys.platform.startswith('java')
 
 is_android = sys.platform == "android"
+is_ohos = sys.platform == "ohos"
 
 def skip_android_selinux(name):
     return unittest.skipIf(
@@ -677,6 +678,10 @@ has_fork_support = hasattr(os, "fork") and not (
     # Although Android supports fork, it's unsafe to call it from Python because
     # all Android apps are multi-threaded.
     or is_android
+
+    # OpenHarmony apps are also multi-threaded, and HarmonyOS's seccomp policy
+    # kills the whole app if a forked child makes a blocked system call.
+    or is_ohos
 )
 
 def requires_fork():
@@ -693,6 +698,9 @@ has_subprocess_support = not (
     # practice (see PEP 738). And most of the tests that use them are calling
     # sys.executable, which won't work when Python is embedded in an Android app.
     or is_android
+
+    # The same applies to OpenHarmony (see PEP-OHOS).
+    or is_ohos
 )
 
 def requires_subprocess():
@@ -3570,9 +3578,10 @@ def linked_to_musl():
     if _linked_to_musl is not None:
         return _linked_to_musl
 
-    # emscripten (at least as far as we're concerned) and wasi use musl,
-    # but platform doesn't know how to get the version, so set it to zero.
-    if is_wasm32:
+    # emscripten (at least as far as we're concerned), wasi and OpenHarmony
+    # use musl, but platform doesn't know how to get the version, so set it to
+    # zero.
+    if is_wasm32 or is_ohos:
         _linked_to_musl = (0, 0, 0)
         return _linked_to_musl
 

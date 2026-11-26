@@ -1253,6 +1253,8 @@ class PathTest(PurePathTest):
     @unittest.skipIf(
         pwd is None, reason="Test requires pwd module to get homedir."
     )
+    @unittest.skipIf(sys.platform == "ohos",
+                     "OpenHarmony app users have no passwd entry")
     def test_home(self):
         with os_helper.EnvironmentVarGuard() as env:
             self._test_home(self.cls.home())
@@ -1993,6 +1995,7 @@ class PathTest(PurePathTest):
     # On Windows, os.chmod does not follow symlinks (issue #15411)
     @needs_posix
     @os_helper.skip_unless_working_chmod
+    @os_helper.skip_unless_symlink
     def test_chmod_follow_symlinks_true(self):
         p = self.cls(self.base) / 'linkA'
         q = p.resolve()
@@ -3326,6 +3329,8 @@ class PathTest(PurePathTest):
                          'pwd module does not expose getpwall()')
     @unittest.skipIf(sys.platform == "vxworks",
                      "no home directory on VxWorks")
+    @unittest.skipIf(sys.platform == "ohos",
+                     "OpenHarmony app users have no passwd entry")
     @needs_posix
     def test_expanduser_posix(self):
         P = self.cls

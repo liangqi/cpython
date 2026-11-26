@@ -107,7 +107,7 @@ def log_to_stderr(level=None):
 # Abstract socket support
 
 def _platform_supports_abstract_sockets():
-    return sys.platform in ("linux", "android")
+    return sys.platform in ("linux", "android", "ohos")
 
 
 def is_abstract_socket_namespace(address):

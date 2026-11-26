@@ -908,7 +908,7 @@ class MmapTests(unittest.TestCase):
 
         with mmap.mmap(-1, start_size) as m:
             m[:] = data
-            if sys.platform.startswith(('linux', 'android', 'netbsd')):
+            if sys.platform.startswith(('linux', 'android', 'ohos', 'netbsd')):
                 # Can't expand a shared anonymous mapping on Linux
                 # (see https://bugzilla.kernel.org/show_bug.cgi?id=8691)
                 # or NetBSD.

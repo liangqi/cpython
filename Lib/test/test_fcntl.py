@@ -135,6 +135,8 @@ class TestFcntl(unittest.TestCase):
         (platform.machine().startswith("arm") and platform.system() == "Linux")
         or platform.system() == "Android",
         "this platform returns EINVAL for F_NOTIFY DN_MULTISHOT")
+    @unittest.skipIf(sys.platform == "ohos",
+                     "HarmonyOS doesn't support F_NOTIFY")
     def test_fcntl_64_bit(self):
         # Issue GH-42434: fcntl shouldn't fail when the third arg fits in a
         # C 'long' but not in a C 'int'.
@@ -268,6 +270,7 @@ class TestFcntl(unittest.TestCase):
         hasattr(fcntl, "F_SETOWN_EX") and hasattr(fcntl, "F_GETOWN_EX"),
         "requires F_SETOWN_EX and F_GETOWN_EX")
     @unittest.skipIf(is_emscripten, "Emscripten doesn't actually support these")
+    @unittest.skipIf(sys.platform == "ohos", "HarmonyOS doesn't support these")
     def test_fcntl_small_buffer(self):
         self._check_fcntl_not_mutate_len()
 
@@ -275,6 +278,7 @@ class TestFcntl(unittest.TestCase):
         hasattr(fcntl, "F_SETOWN_EX") and hasattr(fcntl, "F_GETOWN_EX"),
         "requires F_SETOWN_EX and F_GETOWN_EX")
     @unittest.skipIf(is_emscripten, "Emscripten doesn't actually support these")
+    @unittest.skipIf(sys.platform == "ohos", "HarmonyOS doesn't support these")
     def test_fcntl_large_buffer(self):
         self._check_fcntl_not_mutate_len(2024)
 

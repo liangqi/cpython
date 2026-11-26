@@ -257,6 +257,7 @@ class TestLocaleFormatString(unittest.TestCase):
 
 
 
+@unittest.skipIf(linked_to_musl(), "musl has no locale data for grouping")
 class TestNumberFormatting(BaseLocalizedTest, EnUSNumberFormatting):
     # Test number formatting with a real English locale.
 
@@ -706,6 +707,16 @@ class TestMiscellaneous(unittest.TestCase):
 
         # crasher from bug #7419
         self.assertRaises(locale.Error, locale.setlocale, 12345)
+
+    def test_setlocale_failure_keeps_setting(self):
+        # A failed setlocale() must leave the setting unchanged.
+        for category in (locale.LC_CTYPE, locale.LC_TIME):
+            orig = locale.setlocale(category)
+            self.addCleanup(locale.setlocale, category, orig)
+            try:
+                locale.setlocale(category, 'xx_YY')
+            except locale.Error:
+                self.assertEqual(locale.setlocale(category), orig)
 
     def test_invalid_locale_format_in_localetuple(self):
         with self.assertRaises(TypeError):

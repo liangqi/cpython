@@ -151,6 +151,27 @@ elif sys.platform == "android":
         fname = f"{directory}/lib{name}.so"
         return fname if os.path.isfile(fname) else None
 
+elif sys.platform == "ohos":
+    # These are all provided by libc, and the dynamic linker accepts any of
+    # their names without a file existing.
+    _musl_libs = {"c", "dl", "m", "pthread", "rt", "util", "xnet"}
+
+    def find_library(name):
+        # Return the bare file name, so the dynamic linker resolves it within
+        # the app's linker namespace. Opening a system library by its full path
+        # may load a second copy of it, which crashes in the case of libc.
+        fname = f"lib{name}.so"
+        if name in _musl_libs:
+            return fname
+
+        directory = "/system/lib"
+        if "64" in os.uname().machine:
+            directory += "64"
+        for subdir in ["", "/ndk", "/platformsdk", "/chipset-sdk-sp"]:
+            if os.path.isfile(f"{directory}{subdir}/{fname}"):
+                return fname
+        return None
+
 elif sys.platform == "emscripten":
     def _is_wasm(filename):
         # Return True if the given file is an WASM module

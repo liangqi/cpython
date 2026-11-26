@@ -959,6 +959,7 @@ class PosixTester(unittest.TestCase):
             test_file.close()
 
     @os_helper.skip_unless_working_chmod
+    @os_helper.skip_unless_symlink
     @unittest.skipUnless(hasattr(posix, 'lchown'), "test needs os.lchown()")
     def test_lchown(self):
         os.unlink(os_helper.TESTFN)
@@ -1332,8 +1333,13 @@ class PosixTester(unittest.TestCase):
     @unittest.skipUnless(hasattr(pwd, 'getpwuid'), "test needs pwd.getpwuid()")
     @unittest.skipUnless(hasattr(os, 'getuid'), "test needs os.getuid()")
     def test_getgrouplist(self):
-        user = pwd.getpwuid(os.getuid()).pw_name
-        group = pwd.getpwuid(os.getuid()).pw_gid
+        try:
+            entry = pwd.getpwuid(os.getuid())
+        except KeyError:
+            # e.g. OpenHarmony apps, whose users aren't in the passwd database.
+            self.skipTest("current user has no passwd entry")
+        user = entry.pw_name
+        group = entry.pw_gid
         self.assertIn(group, posix.getgrouplist(user, group))
 
 
@@ -1875,6 +1881,7 @@ class TestPosixDirFd(unittest.TestCase):
             finally:
                 posix.close(fd)
 
+    @os_helper.skip_unless_symlink
     @unittest.skipUnless(hasattr(os, 'readlink') and (os.readlink in os.supports_dir_fd),
                          "test needs dir_fd support in os.readlink()")
     def test_readlink_dir_fd(self):
@@ -1899,6 +1906,7 @@ class TestPosixDirFd(unittest.TestCase):
             self.fail("lacking open flags for this test")
         return os.open(path, open_flags)
 
+    @os_helper.skip_unless_symlink
     @unittest.skipUnless(_support_readlink_with_fd,
                          "feature not supported on this platform")
     def test_readlink_with_fd(self):
@@ -1923,6 +1931,7 @@ class TestPosixDirFd(unittest.TestCase):
             with self.assertRaises(OSError):
                 os.readlink(fd)
 
+    @os_helper.skip_unless_symlink
     @unittest.skipUnless(_support_readlink_with_fd,
                          "feature not supported on this platform")
     def test_readlink_with_fd_throws_if_both_fd_and_dir_fd_are_given(self):
@@ -1962,6 +1971,7 @@ class TestPosixDirFd(unittest.TestCase):
             posix.stat(fullname2) # should not raise exception
             posix.rename(fullname2, fullname)
 
+    @os_helper.skip_unless_symlink
     @unittest.skipUnless(os.symlink in os.supports_dir_fd, "test needs dir_fd support in os.symlink()")
     def test_symlink_dir_fd(self):
         with self.prepare() as (dir_fd, name, fullname):

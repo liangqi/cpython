@@ -6575,6 +6575,7 @@ class RotatingFileHandlerTest(BaseFileTest):
         rh.close()
 
     @unittest.skipUnless(hasattr(os, "mkfifo"), 'requires os.mkfifo()')
+    @unittest.skipIf(support.is_ohos, "HarmonyOS forbids O_APPEND on FIFOs")
     def test_should_not_rollover_named_pipe(self):
         # gh-143237 - test with non-seekable special file (named pipe)
         filename = os_helper.TESTFN

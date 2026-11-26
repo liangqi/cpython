@@ -161,8 +161,25 @@ _locale_setlocale_impl(PyObject *module, int category, const char *locale)
 #endif
 
     if (locale) {
+#ifdef __OHOS__
+        /* OpenHarmony's libc changes the setting even if it fails, so
+           restore it in that case. */
+        char *orig = setlocale(category, NULL);
+        if (orig) {
+            orig = _PyMem_RawStrdup(orig);
+            if (!orig) {
+                return PyErr_NoMemory();
+            }
+        }
+#endif
         /* set locale */
         result = setlocale(category, locale);
+#ifdef __OHOS__
+        if (!result && orig) {
+            setlocale(category, orig);
+        }
+        PyMem_RawFree(orig);
+#endif
         if (!result) {
             /* operation failed, no setting was changed */
             PyErr_SetString(get_locale_state(module)->Error,

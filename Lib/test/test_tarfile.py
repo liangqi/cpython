@@ -5097,6 +5097,8 @@ class TestExtractionFilters(unittest.TestCase):
     @unittest.skipUnless(hasattr(os, 'geteuid'), "missing os.geteuid")
     @support.subTests('link_type', (tarfile.SYMTYPE, tarfile.LNKTYPE))
     def test_chown_links_on_extract(self, link_type):
+        if link_type == tarfile.SYMTYPE and not os_helper.can_symlink():
+            self.skipTest('requires symlink support')
         with ArchiveMaker() as arc:
             arc.add("test.txt",
                     uid=1337, gid=1337, uname="", gname="", mode='-rwxr-xr-x')
@@ -5133,6 +5135,8 @@ class TestExtractionFilters(unittest.TestCase):
     @unittest.skipUnless(hasattr(os, 'geteuid'), "missing os.geteuid")
     @support.subTests('link_type', (tarfile.SYMTYPE, tarfile.LNKTYPE))
     def test_chown_links_on_extractall(self, link_type):
+        if link_type == tarfile.SYMTYPE and not os_helper.can_symlink():
+            self.skipTest('requires symlink support')
         with ArchiveMaker() as arc:
             arc.add("test.txt",
                     uid=1337, gid=1337, uname="", gname="", mode='-rwxr-xr-x')

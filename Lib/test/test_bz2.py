@@ -29,7 +29,8 @@ has_cmdline_bunzip2 = None
 def ext_decompress(data):
     global has_cmdline_bunzip2
     if has_cmdline_bunzip2 is None:
-        has_cmdline_bunzip2 = bool(shutil.which('bunzip2'))
+        has_cmdline_bunzip2 = (support.has_subprocess_support
+                               and bool(shutil.which('bunzip2')))
     if has_cmdline_bunzip2:
         return subprocess.check_output(['bunzip2'], input=data)
     else:
